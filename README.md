@@ -72,8 +72,6 @@ The command walks you through the full TDD cycle: **interview, discovery, baseli
 
 - **Rationalization detection.** Agents follow a predictable shortcut chain: *"User asked" > "I know this" > "Found the format" > "I'll be comprehensive" > "Done."* Each step feels reasonable. The chain skips *every* quality gate. proof-of-skill documents these chains and builds **explicit counters** into every skill.
 
-- **Self-healing monitoring** (v1.0). Skills that detect their own degradation through p95 sampling and trigger *automatic* optimization loops. Not tested once: **continuously validated.**
-
 ---
 
 ## The Proof
@@ -277,8 +275,7 @@ Creates a new skill through a structured TDD process. Enforces **interview, disc
 > `/write-spike` (4-phase technical investigation framework) was authored and
 > evaluated in this repo but now ships only from
 > [devflow](https://github.com/AndreJorgeLopes/devflow) (`skills/write-spike/`).
-> Its RED/GREEN research history stays here: `docs/eval/write-spike-*.md`,
-> `docs/determinism-audits/write-spike-skill.audit.md`.
+> Its determinism audit stays here: `docs/determinism-audits/write-spike-skill.audit.md`.
 
 ---
 
@@ -327,78 +324,19 @@ proof-of-skill builds on four tools that form the validation, memory, and optimi
 | [**devflow**](https://github.com/AndreJorgeLopes/devflow) | AI dev environment | Provides persistent memory (Hindsight), session management (agent-deck), code review, and observability |
 | [**Hindsight**](https://github.com/vectorize-io/hindsight) | Persistent memory | 3-tier memory system (mental models, observations, facts) for recalling past skill creation learnings across sessions |
 
-> **How the pieces fit together:** [devflow](https://github.com/AndreJorgeLopes/devflow) runs and manages the [Hindsight](https://github.com/vectorize-io/hindsight) memory daemon, provides the `devflow:retain-learning` skill for persisting discoveries, and orchestrates [agent-deck](https://github.com/asheshgoplani/agent-deck) sessions for background optimization. proof-of-skill *consumes* these capabilities through its skills. The `/create-skill` workflow queries Hindsight for past learnings before starting.
-
-### v1.0 Architecture (planned)
-
-```mermaid
-graph TD
-    subgraph CREATE ["Skill Creation"]
-        CS["/create-skill"]
-    end
-
-    subgraph VALIDATE ["Validation"]
-        TE["tessl eval"]
-        RL["ralph-loop"]
-    end
-
-    subgraph MEMORY ["Memory (via devflow)"]
-        HS["Hindsight\n3-tier memory"]
-        AD["agent-deck\nsession management"]
-    end
-
-    subgraph MONITOR ["Continuous Monitoring (v1.0)"]
-        MS["/monitor-skill"]
-        P95["p95 hooks\n1-in-N sampling"]
-        DB["SQLite metrics\n~/.proof-of-skill/metrics.db"]
-        ALERT["Degradation\nalerts"]
-        OPT["Background\noptimization"]
-    end
-
-    subgraph OBSERVE ["Observability (v1.0)"]
-        LF["Langfuse adapter"]
-        DASH["Dashboard"]
-    end
-
-    CS --> TE
-    CS --> HS
-    TE --> RL
-    RL --> TE
-
-    MS --> P95
-    P95 --> TE
-    TE --> DB
-    DB --> ALERT
-    ALERT --> OPT
-    OPT --> RL
-    OPT --> AD
-    DB --> LF
-    DB --> DASH
-
-    style CREATE fill:#16a34a,color:#fff
-    style VALIDATE fill:#2563eb,color:#fff
-    style MEMORY fill:#7c3aed,color:#fff
-    style MONITOR fill:#be185d,color:#fff
-    style OBSERVE fill:#0891b2,color:#fff
-```
+> **How the pieces fit together:** [devflow](https://github.com/AndreJorgeLopes/devflow) runs and manages the [Hindsight](https://github.com/vectorize-io/hindsight) memory daemon, and provides the `devflow:retain-learning` skill for persisting discoveries. proof-of-skill *consumes* these capabilities through its skills. The `/create-skill` workflow queries Hindsight for past learnings before starting.
 
 ---
 
 ## Roadmap
 
-See `tasks/` for the full v1.0 roadmap as Nimbalist task files with detailed implementation guides, acceptance criteria, and verification instructions.
+| Feature | Description | Status |
+|---------|-------------|:------:|
+| `/create-skill` | TDD skill creation with empirical validation | **Shipped** |
+| `/optimize-skill` | tessl-gated optimization loop | **Shipped** |
+| `/determinize-skill` | Determinism audit | **Shipped** |
 
-| Priority | Feature | Description | Status |
-|:--------:|---------|-------------|:------:|
-| | `/create-skill` | TDD skill creation with empirical validation | **Shipped** |
-| **P1** | `/monitor-skill` | Register existing skills for p95 quality sampling | Planned |
-| **P1** | p95 hooks | Shell hooks that sample 1-in-N invocations, run tessl eval | Planned |
-| **P1** | SQLite metrics store | `~/.proof-of-skill/metrics.db` for trend analysis | Planned |
-| **P2** | Degradation alerts | Non-disruptive notifications with fix / ignore / optimize choices | Planned |
-| **P2** | Langfuse adapter | Provider-agnostic observability (traces, scores, events) | Planned |
-| **P2** | Background optimization | Autonomous ralph-loop via agent-deck sessions | Planned |
-| **P3** | Cross-model eval | Test skills across Haiku / Sonnet / Opus, compatibility heatmap | Planned |
-| **P3** | Dashboard | Local UI with score trends, invocation charts, degradation alerts | Planned |
+The earlier monitoring plan (`/monitor-skill`, p95 hooks, metrics store, alerts, dashboard, cross-model eval) is not planned for this repo. `/create-skill` and `/optimize-skill` send their scores to devflow's `trace-review`. The files in `tasks/` are early design notes.
 
 ---
 
@@ -422,16 +360,14 @@ proof-of-skill/
 ├── docs/
 │   ├── eval/
 │   │   ├── create-skill-scenarios.md      # 3 pressure scenarios
-│   │   ├── create-skill-baseline.md       # RED phase baseline failures
-│   │   ├── write-spike-scenarios.md       # 3 pressure scenarios (historical — skill ships via devflow)
-│   │   └── write-spike-baseline.md        # RED phase baseline failures (historical — skill ships via devflow)
+│   │   └── create-skill-baseline.md       # RED phase baseline failures
 │   └── images/
 │       ├── title.png                      # Project title banner
 │       ├── capability-space.png           # Capability space concept
 │       ├── before-after.png               # Before/after comparison
 │       └── *.excalidraw.json              # Editable diagram sources
 │
-└── tasks/                                 # v1.0 roadmap (10 Nimbalist task files)
+└── tasks/                                 # Early design notes (10 Nimbalist task files)
     ├── P1/                                # MVP completion (4 tasks)
     ├── P2/                                # Core features (3 tasks)
     └── P3/                                # Advanced features (3 tasks)
