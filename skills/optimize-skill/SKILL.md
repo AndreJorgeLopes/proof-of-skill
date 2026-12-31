@@ -111,7 +111,7 @@ Apply each in turn until plateau:
 | 1 | `tessl review fix PATH` (automated review-and-fix loop) | zero | **medium** — Tessl's auto-optimizer can regress (see REFERENCE.md) |
 | 2 | Consolidate content repeated 3+ times into one canonical section | low | low |
 | 3 | Extract bundle files (sibling `.md`) for sections >50 lines | medium | low — Tessl can't open siblings, score may plateau; agent UX still wins |
-| 4 | Extract domain-specific content into gated bundles (e.g. `AIRCALL.md`) | medium | low |
+| 4 | Extract domain-specific content into gated bundles (e.g. `DOMAIN.md`) | medium | low |
 | 5 | Tighten verbose explanatory phrases ("this is critical", "this is how the system gets smarter") | low | low |
 | 6 | Sharpen description frontmatter (`Use when...`, concrete trigger terms) | low | low — but description scores often plateau at 100% already |
 | 7 | Run `determinize-skill`: offload an AI step to code + pin a free-form output block, reusing `~/.claude/lib/determinism/index.json` (`extend` an existing fn over reinventing) | medium | low — improves the determinism co-gate; must still hold the Tessl gate |
