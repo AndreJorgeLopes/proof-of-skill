@@ -8,7 +8,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Claude Code](https://img.shields.io/badge/Claude_Code-Skills-7c3aed.svg)](skills/)
-[![Skills](https://img.shields.io/badge/Skills-1_shipped-059669.svg)](skills/)
+[![Skills](https://img.shields.io/badge/Skills-3_shipped-059669.svg)](skills/)
 [![Eval Score](https://img.shields.io/badge/Eval_Score-86%25-f59e0b.svg)](docs/eval/)
 [![Baseline](https://img.shields.io/badge/Baseline-2--7%25-ef4444.svg)](docs/eval/create-skill-baseline.md)
 
@@ -412,8 +412,12 @@ proof-of-skill/
 ├── tessl.json                             # Skill registry for eval
 │
 ├── skills/
-│   └── create-skill/
-│       └── SKILL.md                       # TDD skill creation (86% eval score)
+│   ├── create-skill/
+│   │   └── SKILL.md                       # TDD skill creation (86% eval score)
+│   ├── determinize-skill/
+│   │   └── SKILL.md                       # Determinism audit
+│   └── optimize-skill/
+│       └── SKILL.md                       # tessl-gated optimization loop
 │
 ├── docs/
 │   ├── eval/
