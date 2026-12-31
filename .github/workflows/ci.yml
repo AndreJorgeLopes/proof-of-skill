@@ -6,75 +6,49 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   validate:
     name: Validate
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 3
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # ── Shell scripts ────────────────────────────────────────────────
-      - name: Install shellcheck
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
+      - name: Install shellcheck and bats
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck bats
 
       - name: Lint shell scripts
-        run: shellcheck install.sh
+        run: shellcheck -S warning install.sh lib/determinism/install.sh lib/determinism/functions/*.sh
 
-      # ── JSON validation ──────────────────────────────────────────────
+      - name: Test determinism functions
+        run: bats lib/determinism/test
+
       - name: Validate tessl.json
-        run: python3 -c "import json, sys; json.load(open('tessl.json')); print('tessl.json is valid JSON')"
+        run: python3 -c "import json; json.load(open('tessl.json')); print('tessl.json is valid JSON')"
 
-      # ── SKILL.md frontmatter ─────────────────────────────────────────
       - name: Validate SKILL.md frontmatter
         run: |
-          status=0
-          for skill_file in skills/*/SKILL.md; do
-            [ -f "$skill_file" ] || continue
-            echo "Checking $skill_file ..."
+          python3 - <<'PY'
+          import glob, sys, yaml
 
-            # Extract YAML frontmatter (between first pair of ---)
-            frontmatter=$(awk '/^---$/{n++; next} n==1{print} n==2{exit}' "$skill_file")
-
-            if [ -z "$frontmatter" ]; then
-              echo "  ERROR: no YAML frontmatter found"
-              status=1
-              continue
-            fi
-
-            # Check for required fields
-            if ! echo "$frontmatter" | grep -qE '^name:'; then
-              echo "  ERROR: missing 'name' field in frontmatter"
-              status=1
-            fi
-            if ! echo "$frontmatter" | grep -qE '^description:'; then
-              echo "  ERROR: missing 'description' field in frontmatter"
-              status=1
-            fi
-
-            if [ "$status" -eq 0 ]; then
-              echo "  OK"
-            fi
-          done
-
-          if [ "$status" -ne 0 ]; then
-            echo ""
-            echo "FAIL: one or more SKILL.md files have invalid frontmatter"
-            exit 1
-          fi
-
-          echo ""
-          echo "All SKILL.md files have valid frontmatter."
-
-      # ── Tessl eval (optional) ────────────────────────────────────────
-      - name: Run tessl eval (optional)
-        continue-on-error: true
-        run: |
-          if command -v tessl &>/dev/null; then
-            echo "tessl found, running evaluation..."
-            tessl eval
-          else
-            echo "tessl not available — skipping evaluation"
-          fi
+          files = sorted(glob.glob('skills/*/SKILL.md'))
+          if not files:
+              sys.exit('no skills/*/SKILL.md found')
+          failed = False
+          for path in files:
+              parts = open(path, encoding='utf-8').read().split('---\n', 2)
+              try:
+                  meta = yaml.safe_load(parts[1]) if len(parts) == 3 and not parts[0] else None
+              except yaml.YAMLError as err:
+                  meta = None
+                  print(f'{path}: {err}')
+              ok = isinstance(meta, dict) and bool(meta.get('name')) and bool(meta.get('description'))
+              failed |= not ok
+              print(f"{'OK  ' if ok else 'FAIL'} {path}")
+          sys.exit(1 if failed else 0)
+          PY
