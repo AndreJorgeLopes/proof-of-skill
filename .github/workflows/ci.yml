@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install shellcheck and bats
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck bats
+
+      - name: Lint shell scripts
+        run: shellcheck -S warning install.sh lib/determinism/install.sh lib/determinism/functions/*.sh
+
+      - name: Test determinism functions
+        run: bats lib/determinism/test
+
+      - name: Validate tessl.json
+        run: python3 -c "import json; json.load(open('tessl.json')); print('tessl.json is valid JSON')"
+
+      - name: Validate SKILL.md frontmatter
+        run: |
+          python3 - <<'PY'
+          import glob, sys, yaml
+
+          files = sorted(glob.glob('skills/*/SKILL.md'))
+          if not files:
+              sys.exit('no skills/*/SKILL.md found')
+          failed = False
+          for path in files:
+              parts = open(path, encoding='utf-8').read().split('---\n', 2)
+              try:
+                  meta = yaml.safe_load(parts[1]) if len(parts) == 3 and not parts[0] else None
+              except yaml.YAMLError as err:
+                  meta = None
+                  print(f'{path}: {err}')
+              ok = isinstance(meta, dict) and bool(meta.get('name')) and bool(meta.get('description'))
+              failed |= not ok
+              print(f"{'OK  ' if ok else 'FAIL'} {path}")
+          sys.exit(1 if failed else 0)
+          PY
